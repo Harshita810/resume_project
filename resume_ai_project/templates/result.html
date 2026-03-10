@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Results — ResumeAI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+</head>
+<body class="results-page">
+
+<!-- ── Navigation ─────────────────────────── -->
+<nav class="navbar">
+  <div class="nav-brand">
+    <i class="fas fa-robot"></i>
+    <span>ResumeAI</span>
+  </div>
+  <div class="nav-links">
+    <a href="/">← Analyze Another</a>
+    <a href="/admin">Admin Panel</a>
+  </div>
+</nav>
+
+<div class="results-wrapper">
+
+  <!-- ── Page Header ── -->
+  <div class="results-header">
+    <h1><i class="fas fa-poll-h"></i> Analysis Results</h1>
+    <p>Resume analyzed for: <strong>{{ candidate_name }}</strong></p>
+  </div>
+
+  <!-- ── TOP SUMMARY ROW ── -->
+  <div class="summary-row">
+
+    <!-- Skills Found -->
+    <div class="summary-card">
+      <div class="card-header green">
+        <i class="fas fa-check-circle"></i>
+        <h3>Skills Found</h3>
+        <span class="badge-count">{{ found_skills|length }}</span>
+      </div>
+      <div class="skills-grid">
+        {% if found_skills %}
+          {% for skill in found_skills %}
+            <span class="skill-tag green">{{ skill }}</span>
+          {% endfor %}
+        {% else %}
+          <p class="empty-msg">No standard skills detected. Ensure PDF is text-based.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Missing Skills -->
+    <div class="summary-card">
+      <div class="card-header red">
+        <i class="fas fa-times-circle"></i>
+        <h3>Common Missing Skills</h3>
+        <span class="badge-count">{{ all_missing|length }}</span>
+      </div>
+      <div class="skills-grid">
+        {% if all_missing %}
+          {% for skill in all_missing %}
+            <span class="skill-tag red">{{ skill }}</span>
+          {% endfor %}
+        {% else %}
+          <p class="empty-msg">Great! You have all commonly required skills.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Recommended Skills -->
+    <div class="summary-card">
+      <div class="card-header purple">
+        <i class="fas fa-lightbulb"></i>
+        <h3>Recommended to Learn</h3>
+        <span class="badge-count">{{ recommended_skills|length }}</span>
+      </div>
+      <div class="skills-grid">
+        {% if recommended_skills %}
+          {% for skill in recommended_skills %}
+            <span class="skill-tag purple">
+              <i class="fas fa-graduation-cap"></i> {{ skill }}
+            </span>
+          {% endfor %}
+        {% else %}
+          <p class="empty-msg">No recommendations — excellent skill set!</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- ── BEST MATCH HIGHLIGHT ── -->
+  {% if top_match %}
+  <div class="top-match-banner">
+    <div class="top-match-left">
+      <span class="top-badge">🏆 BEST MATCH</span>
+      <h2>{{ top_match.company }}</h2>
+      <p>{{ top_match.role }}</p>
+    </div>
+    <div class="top-match-right">
+      <div class="big-score" style="--score-color: {{ '#10b981' if top_match.match_score >= 60 else '#f59e0b' if top_match.match_score >= 35 else '#ef4444' }};">
+        <svg class="ring-svg" viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="40" fill="none" stroke="#1e293b" stroke-width="8"/>
+          <circle cx="50" cy="50" r="40" fill="none"
+            stroke="{{ '#10b981' if top_match.match_score >= 60 else '#f59e0b' if top_match.match_score >= 35 else '#ef4444' }}"
+            stroke-width="8"
+            stroke-dasharray="{{ (top_match.match_score / 100) * 251.2 }} 251.2"
+            stroke-linecap="round"
+            transform="rotate(-90 50 50)"/>
+          <text x="50" y="45" text-anchor="middle" fill="white" font-size="18" font-weight="800" font-family="Inter">{{ top_match.match_score }}%</text>
+          <text x="50" y="60" text-anchor="middle" fill="#94a3b8" font-size="7" font-family="Inter">MATCH</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ── JOB MATCHES TABLE ── -->
+  <div class="section-card">
+    <div class="section-header">
+      <h2><i class="fas fa-building"></i> All Company Match Scores</h2>
+      <p>Sorted by match score (highest first)</p>
+    </div>
+
+    <div class="jobs-list">
+      {% for job in job_results %}
+      <div class="job-row" data-job="{{ loop.index }}">
+        <div class="job-rank">
+          {% if loop.index == 1 %}🥇{% elif loop.index == 2 %}🥈{% elif loop.index == 3 %}🥉{% else %}#{{ loop.index }}{% endif %}
+        </div>
+        <div class="job-info">
+          <strong>{{ job.company }}</strong>
+          <span>{{ job.role }}</span>
+        </div>
+        <div class="job-bar-wrap">
+          <div class="job-bar">
+            <div class="job-bar-fill {{ 'high' if job.match_score >= 60 else 'medium' if job.match_score >= 35 else 'low' }}"
+              style="width: {{ job.match_score }}%"></div>
+          </div>
+          <span class="job-score {{ 'high' if job.match_score >= 60 else 'medium' if job.match_score >= 35 else 'low' }}">
+            {{ job.match_score }}%
+          </span>
+        </div>
+        <button class="toggle-btn" onclick="toggleDetails({{ loop.index }})">
+          <i class="fas fa-chevron-down" id="arrow-{{ loop.index }}"></i>
+        </button>
+      </div>
+
+      <!-- Expandable Details -->
+      <div class="job-details" id="details-{{ loop.index }}" style="display:none;">
+        <div class="details-grid">
+          <div>
+            <p class="details-label"><i class="fas fa-check" style="color:#10b981;"></i> Matched Skills</p>
+            <div>
+              {% if job.matched_skills %}
+                {% for s in job.matched_skills %}
+                  <span class="skill-tag green sm">{{ s }}</span>
+                {% endfor %}
+              {% else %}
+                <span class="empty-msg">None matched</span>
+              {% endif %}
+            </div>
+          </div>
+          <div>
+            <p class="details-label"><i class="fas fa-times" style="color:#ef4444;"></i> Missing Skills</p>
+            <div>
+              {% if job.missing_skills %}
+                {% for s in job.missing_skills %}
+                  <span class="skill-tag red sm">{{ s }}</span>
+                {% endfor %}
+              {% else %}
+                <span class="skill-tag green sm">All skills matched! 🎉</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Back Button -->
+  <div style="text-align:center; margin: 30px 0;">
+    <a href="/" class="btn-back">
+      <i class="fas fa-redo"></i> Analyze Another Resume
+    </a>
+  </div>
+
+</div><!-- end results-wrapper -->
+
+<script>
+  function toggleDetails(index) {
+    const details = document.getElementById('details-' + index);
+    const arrow = document.getElementById('arrow-' + index);
+    if (details.style.display === 'none') {
+      details.style.display = 'block';
+      arrow.style.transform = 'rotate(180deg)';
+    } else {
+      details.style.display = 'none';
+      arrow.style.transform = 'rotate(0deg)';
+    }
+  }
+
+  // Animate bars on load
+  window.addEventListener('load', () => {
+    document.querySelectorAll('.job-bar-fill').forEach(bar => {
+      const width = bar.style.width;
+      bar.style.width = '0%';
+      setTimeout(() => { bar.style.width = width; }, 200);
+    });
+  });
+</script>
+</body>
+</html>

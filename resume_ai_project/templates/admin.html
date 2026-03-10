@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Panel — ResumeAI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+</head>
+<body class="results-page">
+
+<nav class="navbar">
+  <div class="nav-brand">
+    <i class="fas fa-robot"></i>
+    <span>ResumeAI</span>
+  </div>
+  <div class="nav-links">
+    <a href="/">Home</a>
+    <a href="/admin" class="active">Admin Panel</a>
+  </div>
+</nav>
+
+<div class="results-wrapper">
+  <div class="results-header">
+    <h1><i class="fas fa-cog"></i> Admin Panel</h1>
+    <p>Manage the job database — add or remove companies and roles</p>
+  </div>
+
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">
+          <i class="fas fa-{{ 'check-circle' if category == 'success' else 'exclamation-triangle' }}"></i>
+          {{ message }}
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <!-- Add Job Form -->
+  <div class="section-card" style="margin-bottom:28px;">
+    <div class="section-header">
+      <h2><i class="fas fa-plus-circle"></i> Add New Job</h2>
+    </div>
+    <form action="/admin/add" method="POST" class="admin-form">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Company Name</label>
+          <input type="text" name="company" placeholder="e.g., Google" required/>
+        </div>
+        <div class="form-group">
+          <label>Job Role</label>
+          <input type="text" name="role" placeholder="e.g., Data Analyst" required/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Job Description</label>
+        <textarea name="description" rows="3" placeholder="Describe the role and responsibilities..." required></textarea>
+      </div>
+      <div class="form-group">
+        <label>Required Skills <small>(comma-separated)</small></label>
+        <input type="text" name="required_skills" placeholder="e.g., Python, SQL, Excel, Tableau" required/>
+      </div>
+      <button type="submit" class="btn-analyze" style="width:auto; padding: 12px 32px;">
+        <i class="fas fa-plus"></i> Add Job
+      </button>
+    </form>
+  </div>
+
+  <!-- Jobs Table -->
+  <div class="section-card">
+    <div class="section-header">
+      <h2><i class="fas fa-database"></i> Job Database</h2>
+      <p>{{ jobs|length }} jobs in database</p>
+    </div>
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Company</th>
+            <th>Role</th>
+            <th>Required Skills</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for job in jobs %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td><strong>{{ job.company }}</strong></td>
+            <td>{{ job.role }}</td>
+            <td>
+              {% for skill in job.required_skills[:5] %}
+                <span class="skill-tag green sm">{{ skill }}</span>
+              {% endfor %}
+              {% if job.required_skills|length > 5 %}
+                <span class="skill-tag sm" style="background:#1e293b;color:#94a3b8;">+{{ job.required_skills|length - 5 }} more</span>
+              {% endif %}
+            </td>
+            <td>
+              <form action="/admin/delete/{{ job.id }}" method="POST" style="display:inline;"
+                onsubmit="return confirm('Delete this job?')">
+                <button type="submit" class="btn-delete">
+                  <i class="fas fa-trash"></i> Delete
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="5" style="text-align:center; color:#64748b; padding:40px;">
+              No jobs in database yet. Add one above.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
